@@ -50,6 +50,9 @@ describe("span helpers", () => {
   it.each([
     ["a circular object", circular, "object"],
     ["a bigint", 1n, "bigint"],
+    ["undefined", undefined, "undefined"],
+    ["a function", () => {}, "function"],
+    ["a symbol", Symbol("failure"), "symbol"],
   ])("preserves %s thrown by the callback", async (_label, failure, type) => {
     const span = {
       recordException: vi.fn(),
@@ -71,7 +74,9 @@ describe("span helpers", () => {
       ),
     ).rejects.toBe(failure);
 
-    expect(span.recordException).toHaveBeenCalledWith(expect.any(Error));
+    expect(span.recordException).toHaveBeenCalledWith(
+      expect.objectContaining({ message: `Non-serializable ${type} thrown` }),
+    );
     expect(span.setStatus).toHaveBeenCalledWith({ code: SpanStatusCode.ERROR });
     expect(span.setAttributes).toHaveBeenCalledWith({ "error.type": type });
     expect(span.end).toHaveBeenCalledOnce();
