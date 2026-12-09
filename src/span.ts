@@ -50,7 +50,13 @@ export function spanErrorAttributes(err: unknown): Attributes {
 
 function toException(err: unknown): Error {
   if (err instanceof Error) return err;
-  return new Error(typeof err === "string" ? err : JSON.stringify(err));
+  if (typeof err === "string") return new Error(err);
+  const fallback = `Non-serializable ${typeof err} thrown`;
+  try {
+    return new Error(JSON.stringify(err) ?? fallback);
+  } catch {
+    return new Error(fallback);
+  }
 }
 
 function errorType(err: unknown): string {
